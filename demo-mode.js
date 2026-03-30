@@ -436,7 +436,23 @@
        }
      },
 
-     // 5: MODULE SELECTION — switch to proctor, show module grid
+     // 5: TEAM LINEUPS — show completed teams with funny descriptions
+     {
+       title: '⚽ Alineaciones Completas',
+       narration: 'Después del draft, cada equipo tiene su formación. Haz click en un equipo para ver roles únicos inspirados en leyendas del fútbol.',
+       selector: '.lineups-section',
+       needsReload: true,
+       setup: function() {
+         // Clear email so App shows registration screen (where TeamLineups renders)
+         // Set phase back to registration temporarily so we see the reg screen
+         return apiPost(gamePath('/set-game-phase'), { phase: 'registration' }).then(function() {
+           sessionStorage.removeItem('r5p-email');
+           reloadToStep(5);
+         });
+       }
+           },
+
+     // 6: MODULE SELECTION — switch to proctor, show module grid
      {
        title: '🎯 Selección de Módulos',
        narration: '4 módulos: ISE, Secure Firewall, Secure Access y SD-WAN. Cada uno con 30+ quiz, 8 tickets, 4 briefs, 10 escenarios.',
@@ -447,12 +463,12 @@
            return activateAllModules();
          }).then(function() {
            Session.setEmail('demo@rumbo5to.demo');
-           reloadToStep(5);
+           reloadToStep(6);
          });
        }
      },
 
-     // 6: SELECT ISE → GAME VIEW
+     // 7: SELECT ISE → GAME VIEW
      {
        title: '🎮 Interfaz de Juego: Cisco ISE',
        narration: 'Header con score y timer. 4 fases de competencia. Sidebar con leaderboard en tiempo real.',
@@ -464,15 +480,15 @@
              email: 'demo@rumbo5to.demo', module_id: 'ise'
            });
          }).then(function() {
-           reloadToStep(6);
+           reloadToStep(7);
          }).catch(function(err) {
-           console.error('[Demo] step 6 setup failed:', err);
-           reloadToStep(6);
+           console.error('[Demo] step 7 setup failed:', err);
+           reloadToStep(7);
          });
        }
      },
 
-    // 7: i18n — SPANISH
+    // 8: i18n — SPANISH
     {
       title: '🌐 Internacionalización — Español 🇲🇽',
       narration: 'La plataforma soporta 3 idiomas. Observa el selector arriba a la derecha. Actualmente en Español...',
@@ -486,7 +502,7 @@
       }
     },
 
-    // 8: i18n — ENGLISH
+    // 9: i18n — ENGLISH
     {
       title: '🌐 Language → English 🇺🇸',
       narration: '1,958 translations load instantly. Quiz, tickets, briefs, UI — everything translates. Watch the text change!',
@@ -497,7 +513,7 @@
       }
     },
 
-    // 9: i18n — PORTUGUESE
+    // 10: i18n — PORTUGUESE
     {
       title: '🌐 Idioma → Português 🇧🇷',
       narration: '1,465 traduções. Todo traduzido automaticamente via pipeline com GitHub Copilot API.',
@@ -508,7 +524,7 @@
       }
     },
 
-    // 10: BACK TO SPANISH
+    // 11: BACK TO SPANISH
     {
       title: '🌐 De vuelta al Español 🇲🇽',
       narration: 'Pipeline incremental. Solo traduce strings nuevos. Cache persistente. Un comando: python translate.py --lang en',
@@ -521,7 +537,7 @@
       }
     },
 
-    // 11: PHASE 1 — QUIZ
+    // 12: PHASE 1 — QUIZ
     {
       title: '⚡ Fase 1: Reconocimiento de Campo',
       narration: '30 preguntas técnicas. Timer 25 min. Power-ups: 50/50, pista, skip. Racha de aciertos multiplica puntos.',
@@ -535,7 +551,7 @@
       }
     },
 
-    // 12: PHASE 2 — VAR
+    // 13: PHASE 2 — VAR
     {
       title: '📺 Fase 2: VAR (Troubleshooting)',
       narration: 'Tickets reales con logs y síntomas. Pistas progresivas. Diagnóstico como un caso TAC. 30 min.',
@@ -547,19 +563,118 @@
       }
     },
 
-    // 13: PHASE 3 — GAME PLAN
+    // 14: SWITCH TO CAPTAIN VIEW for Game Plan demo
     {
-      title: '📋 Fase 3: Game Plan',
-      narration: 'Diseño de solución con BOM. Arquitecturas basadas en briefs reales. Suben PDFs. 60 min.',
-      selector: '.content-area',
+      title: '📋 Fase 3: Game Plan — Vista del Capitán',
+      narration: 'Cambiamos a la vista del capitán con menos puntos — él elige primero y ve los escenarios disponibles.',
+      selector: '.app-header',
+      needsReload: true,
       setup: function() {
-        var tabs = document.querySelectorAll('.phase-tab');
-        if (tabs[2]) tabs[2].click();
-        return delay(500);
+        // Simulate scores so turn order is visually clear (lowest picks first)
+        var demoScores = [2400, 1800, 850, 1200, 450]; // tri, canarinha, azzurra, naranja, ticos
+        var scoreChain = Promise.resolve();
+        demoScores.forEach(function(pts, i) {
+          scoreChain = scoreChain.then(function() {
+            return apiPost(gamePath('/update-score'), {
+              email: DEMO_PLAYERS[i].email, score: pts, streak: 0
+            });
+          });
+        });
+        return scoreChain.then(function() {
+          // Switch to the LOWEST-scoring captain (ticos, index 4) so it's their turn
+          // and the scenario cards are visible
+          Session.setEmail(DEMO_PLAYERS[4].email);
+          return apiPost(gamePath('/set-current-module'), {
+            email: DEMO_PLAYERS[4].email, module_id: 'ise'
+          });
+        }).then(function() {
+          reloadToStep(14);
+        });
       }
     },
 
-    // 14: PHASE 4 — ZONA MIXTA
+    // 15: GAME PLAN — Show scenario selection UI
+    {
+      title: '📋 Selección de Escenarios',
+      narration: 'El capitán ve los briefs de clientes reales: industria, endpoints, presupuesto. Elige el que mejor se adapte a su equipo.',
+      selector: '.gameplan-phase',
+      setup: function() {
+        var tabs = document.querySelectorAll('.phase-tab');
+        if (tabs[2]) tabs[2].click();
+        return delay(800).then(function() {
+          showToast('👀 El capitán con menos puntos ve los escenarios y elige primero');
+          return delay(3000);
+        }).then(function() {
+          hideToast();
+        });
+      }
+    },
+
+    // 16: AUTO-SELECT SCENARIOS — each captain picks in turn order
+    {
+      title: '⚡ Capitanes Eligen Escenarios',
+      narration: 'Cada capitán selecciona un brief de cliente. Observa cómo el sistema respeta el orden — menor puntaje primero.',
+      selector: '.gameplan-phase',
+      setup: function() {
+        // Get turn order from the API
+        return fetch(gamePath('/gameplan/status')).then(function(r) { return r.json(); })
+          .then(function(status) {
+            var turnOrder = status.turn_order || [];
+            // Only select for first 4 teams (ISE module has 4 briefs)
+            var maxScenarios = 4;
+            var teamsToSelect = turnOrder.slice(0, maxScenarios);
+            var chain = Promise.resolve();
+            teamsToSelect.forEach(function(t, scenarioIdx) {
+              (function(teamId, sIdx) {
+                chain = chain.then(function() {
+                  // Find the captain for this team
+                  var captainIdx = TEAM_IDS.indexOf(teamId);
+                  if (captainIdx < 0) return Promise.resolve();
+                  var captainEmail = DEMO_PLAYERS[captainIdx].email;
+                  var captainName = DEMO_PLAYERS[captainIdx].name;
+                  var teamName = teamId.toUpperCase();
+                  // Switch session to this captain
+                  Session.setEmail(captainEmail);
+                  showToast('🎯 ' + captainName + ' (' + teamName + ') eligiendo escenario...');
+                  return delay(1200);
+                }).then(function() {
+                  var captainIdx = TEAM_IDS.indexOf(teamId);
+                  if (captainIdx < 0) return Promise.resolve();
+                  var captainEmail = DEMO_PLAYERS[captainIdx].email;
+                  // Select scenario via API
+                  return apiPost(gamePath('/gameplan/select'), {
+                    captain_email: captainEmail,
+                    scenario_index: sIdx
+                  }).catch(function(err) {
+                    console.warn('[Demo] gameplan select error for ' + teamId + ':', err);
+                  });
+                }).then(function() {
+                  var captainName = DEMO_PLAYERS[TEAM_IDS.indexOf(teamId)].name;
+                  showToast('✅ ' + captainName + ' seleccionó escenario ' + (sIdx + 1));
+                  return delay(2000);
+                });
+              })(t.team_id, scenarioIdx);
+            });
+            return chain;
+          }).then(function() {
+            hideToast();
+            // Switch back to the first captain who got a scenario (first in turn order)
+            return fetch(gamePath('/gameplan/status')).then(function(r) { return r.json(); })
+              .then(function(finalStatus) {
+                var firstSelected = (finalStatus.selections && finalStatus.selections[0]);
+                if (firstSelected) {
+                  var capIdx = TEAM_IDS.indexOf(firstSelected.team_id);
+                  if (capIdx >= 0) Session.setEmail(DEMO_PLAYERS[capIdx].email);
+                } else {
+                  Session.setEmail(DEMO_PLAYERS[0].email);
+                }
+                return delay(500);
+              });
+          });
+      }
+    },
+
+    // 17: ZONA MIXTA (stay as captain)
     {
       title: '🎙️ Fase 4: Zona Mixta',
       narration: 'Manejo de objeciones. Escenarios realistas. El facilitador es "cliente difícil". 20 min.',
@@ -571,19 +686,23 @@
       }
     },
 
-    // 15: LEADERBOARD
+    // 18: LEADERBOARD (switch back to proctor for remaining steps)
     {
       title: '🏆 Leaderboard en Tiempo Real',
       narration: 'Visible en todos los dispositivos. Se actualiza automáticamente. Ideal para proyectar en pantalla.',
       selector: '.sidebar',
+      needsReload: true,
       setup: function() {
-        var tabs = document.querySelectorAll('.phase-tab');
-        if (tabs[0]) tabs[0].click();
-        return delay(400);
+        Session.setEmail('demo@rumbo5to.demo');
+        return apiPost(gamePath('/set-current-module'), {
+          email: 'demo@rumbo5to.demo', module_id: 'ise'
+        }).then(function() {
+          reloadToStep(18);
+        });
       }
     },
 
-    // 16: SCALABILITY
+    // 19: SCALABILITY
     {
       title: '🚀 Escalabilidad & Pipeline',
       narration: 'Un comando genera módulo nuevo: 30 quiz, 8 tickets, 4 briefs, 10 escenarios. Traducción automática EN+PT. Sin programar.',
@@ -591,7 +710,7 @@
       setup: null
     },
 
-    // 17: CLOSING
+    // 20: CLOSING
     {
       title: '¿Preguntas?',
       narration: 'wwwin-github.cisco.com/josemed/arena  •  josemed@cisco.com  •  FastAPI + React + SQLite  •  AWS-ready',
@@ -607,6 +726,7 @@
     var s = document.createElement('style');
     s.id = 'demo-mode-css';
     s.textContent = [
+      'body.demo-active{padding-bottom:200px !important;}',
       '.demo-ring{position:absolute;border:3px solid ' + GOLD + ';border-radius:12px;z-index:' + RING_Z + ';pointer-events:none;box-shadow:0 0 20px ' + GOLD + ',0 0 40px rgba(255,215,0,0.3);animation:demo-pulse 1.5s ease-in-out infinite;}',
       '@keyframes demo-pulse{0%,100%{box-shadow:0 0 20px ' + GOLD + ',0 0 40px rgba(255,215,0,0.3);border-color:' + GOLD + ';}50%{box-shadow:0 0 30px ' + GOLD + ',0 0 60px rgba(255,215,0,0.5);border-color:#FFF;}}',
       '#demo-bar{position:fixed;bottom:0;left:0;right:0;z-index:' + BAR_Z + ';background:linear-gradient(180deg,rgba(10,15,25,0.93),rgba(10,15,25,0.98));border-top:3px solid ' + CISCO_BLUE + ';backdrop-filter:blur(10px);display:flex;justify-content:center;opacity:0;transform:translateY(30px);transition:opacity 300ms ease,transform 300ms ease;}',
@@ -728,6 +848,7 @@
     });
     injectCSS();
     createDOM();
+    document.body.classList.add('demo-active');
     requestAnimationFrame(function() {
       els.bar.classList.add('visible');
       goToStep(0);
@@ -742,6 +863,7 @@
      currentStep = st.step;
      injectCSS();
      createDOM();
+     document.body.classList.add('demo-active');
      var step = STEPS[currentStep];
      // Use step's selector, or fall back to any known app screen
      var targetSelector = (step && step.selector)
@@ -768,10 +890,11 @@
      if (!active) return;
      active = false;
      navigating = false;
-     clearHighlights();
-     hideToast();
-     hideRoster();
-     if (els.bar) els.bar.classList.remove('visible');
+      clearHighlights();
+      hideToast();
+      hideRoster();
+      document.body.classList.remove('demo-active');
+      if (els.bar) els.bar.classList.remove('visible');
 
     // Close expanded lang selector
     var sel = document.querySelector('.lang-float select');

@@ -1,0 +1,2 @@
+# Allow rumbo user to restart the app without password
+rumbo ALL=(ALL) NOPASSWD: /usr/bin/systemctl restart arena.service
