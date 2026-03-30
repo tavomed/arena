@@ -1,0 +1,324 @@
+================================================================================
+RENDERING FLOW DIAGRAM
+Rumbo al 5° Partido — Where Content is Displayed
+================================================================================
+
+PHASE 1: QUIZ (app-part1.js, QuizPhase component)
+────────────────────────────────────────────────────────────────────────────────
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ QUIZ_QUESTIONS[current]                                                      │
+│                                                                               │
+│  .id                    → <span className="ticket-id">{id}</span> [used later]│
+│  .category              → <span className="quiz-cat">{category}</span> [1179]│
+│  .difficulty            → <span className="quiz-diff">{difficulty}</span>    │
+│  .q              [✓]    → <h3>{tc(q)}</h3>  [LINE 1184]                     │
+│  .options[i]     [✓]    → <button>{tc(option)}</button>  [LINE 1205]        │
+│  .correct               → Used for CSS highlighting (option-correct class)   │
+│  .explanation   [✓]     → <p>{tc(explanation)}</p>  [LINE 1211]             │
+│                                                                               │
+│  FlagButton Snapshot: {id, q, category, difficulty, correct, options,       │
+│                        explanation}  [LINES 1185-1189]                      │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+DISPLAY STRUCTURE:
+  ┌─ Quiz Header ─────────────────────────────────────┐
+  │ Progress: 3/20 | Category: [category] | Diff: [diff] │
+  ├─────────────────────────────────────────────────────┤
+  │ ❓ Question                                         │
+  │ {tc(q)}                                            │
+  ├─────────────────────────────────────────────────────┤
+  │ ⓐ {tc(options[0])}    [BUTTON]                     │
+  │ ⓑ {tc(options[1])}    [BUTTON]                     │
+  │ ⓒ {tc(options[2])}    [BUTTON]                     │
+  │ ⓓ {tc(options[3])}    [BUTTON]                     │
+  ├─────────────────────────────────────────────────────┤
+  │ ✅ Correct! / ❌ Incorrect!                         │
+  │ {tc(explanation)}                                  │
+  │ [Siguiente →]                                      │
+  └─────────────────────────────────────────────────────┘
+
+────────────────────────────────────────────────────────────────────────────────
+
+PHASE 2: TICKETS / VAR (app-part2.js, TicketPhase component)
+────────────────────────────────────────────────────────────────────────────────
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ TROUBLE_TICKETS[current]                                                     │
+│                                                                               │
+│  .id              → <span>{id}</span>  [LINE 203]                           │
+│  .severity        → <span className="ticket-sev">{severity.toUpperCase()} │
+│                    </span>  [LINE 204]  (CRITICAL/HIGH/MEDIUM/LOW)          │
+│  .vertical   [✓]  → <span className="ticket-vertical">{tc(vertical)}</span> │
+│                    [LINE 205]                                               │
+│  .domain     [✓]  → <span className="ticket-domain">{tc(domain)}</span>   │
+│                    [LINE 206]                                               │
+│  .title      [✓]  → <h3 className="ticket-title">{tc(title)}</h3> [LINE 213]│
+│  .scenario   [✓]  → <div className="ticket-scenario">                       │
+│                      <h4>📋 Escenario</h4>                                  │
+│                      {ticket.scenario.split('\n').map(p =>                 │
+│                        <p key={i}>{tc(p)}</p>  [LINE 216] )}              │
+│                    </div>                                                   │
+│  .symptoms        → <pre>{symptoms}</pre>  [LINE 220]  NO TRANSLATE        │
+│  .hint       [✓]  → (Conditional: showHint)                                │
+│                      <div className="ticket-hint">                         │
+│                        <h4>🔍 Pista (Eagle Eye)</h4>                       │
+│                        <p>{tc(hint)}</p>  [LINE 224]                      │
+│                      </div>                                                 │
+│  .question   [✓]  → <div className="ticket-question">                     │
+│                      <h4>❓ Pregunta</h4>                                  │
+│                      <p>{tc(question)}</p>  [LINE 228]                    │
+│                    </div>                                                   │
+│  .solution   [✓]  → (Conditional: showSolution)                            │
+│                      <div className="ticket-solution">                     │
+│                        <h4>✅ Solucion de Referencia</h4>                  │
+│                        {ticket.solution.split('\n').map(p =>              │
+│                          <p key={i}>{tc(p)}</p>  [LINE 304] )}           │
+│  .licensingAngle [✓]→ (if licensingAngle exists)                           │
+│                      <div className="licensing-callout">                   │
+│                        <h5>💳 Angulo de Licenciamiento</h5>               │
+│                        <p>{tc(licensingAngle)}</p>  [LINE 307]            │
+│                      </div>                                                 │
+│  .points          → Used in points calculation, not displayed              │
+│                                                                               │
+│  FlagButton Snapshot: {id, title, severity, question, hint}                │
+│                      [LINES 207-211]                                       │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+DISPLAY STRUCTURE:
+  ┌─ Ticket Header ─────────────────────────────────────────┐
+  │ TKT-2026-001 | CRITICAL | 🏥 Salud | Profiling | 🚩      │
+  ├─────────────────────────────────────────────────────────┤
+  │ Dispositivos biomédicos clasificados como 'Unknown'...   │
+  │                                                          │
+  │ 📋 Escenario                                            │
+  │ El Grupo Hospitalario San Rafael reporta que 350+...    │
+  │                                                          │
+  │ 🖥️ Evidencia Tecnica                                   │
+  │ ╔════════════════════════════════════════════════════╗ │
+  │ ║ DEBUG,Profiler-RadiusProbe,MAC=00:09:FB:A1:23:45 ║ │
+  │ ║ DEBUG,Profiler-DhcpProbe,MAC=00:09:FB:A1:23:45...  ║ │
+  │ ╚════════════════════════════════════════════════════╝ │
+  │                                                          │
+  │ 🔍 Pista (Eagle Eye) [if showHint]                     │
+  │ Los dispositivos IoMT raramente generan tráfico HTTP... │
+  │                                                          │
+  │ ❓ Pregunta                                             │
+  │ ¿Por qué ISE no puede perfilar correctamente estos...? │
+  │                                                          │
+  │ [Text Input: "Escribe la respuesta de tu equipo..."]   │
+  │ [📨 Enviar Respuesta (hasta 500 pts)]                  │
+  │                                                          │
+  │ ✅ Solucion de Referencia [if showSolution] [proctor] │
+  │ El problema tiene múltiples capas:                     │
+  │ 1. PROBES INSUFICIENTES: Los dispositivos biomédicos.. │
+  │ 2. FEED SERVICE DESACTUALIZADO: Con 8 meses sin...     │
+  │                                                          │
+  │ 💳 Angulo de Licenciamiento [if licensingAngle]       │
+  │ Profiling con enforcement requiere licencia Advantage. │
+  └─────────────────────────────────────────────────────────┘
+
+────────────────────────────────────────────────────────────────────────────────
+
+PHASE 3: BRIEFS / GAME PLAN (app-part2.js, BriefPhase component)
+────────────────────────────────────────────────────────────────────────────────
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ CUSTOMER_BRIEFS[current]                                                     │
+│                                                                               │
+│  .id              → Used for key/id in state                                │
+│  .logo            → <span className="brief-logo">{logo}</span> [non-trans]  │
+│  .client     [✓]  → <h3>{tc(client)}</h3>  [LINE 577]                      │
+│  .industry   [✓]  → <span>{tc(industry)}</span>  [LINE 578]                │
+│  .employees       → <strong>{employees}</strong> [non-trans, number]       │
+│  .sites           → <strong>{sites}</strong> [non-trans, number]           │
+│  .endpoints       → <strong>{endpoints}</strong> [non-trans, number]       │
+│  .budget          → <strong>{budget}</strong> [non-trans, value]           │
+│                                                                               │
+│  .context    [✓]  → <div className="brief-context">                        │
+│                      <h4>📖 Contexto del Cliente</h4>                      │
+│                      {context.split('\n').map(p =>                         │
+│                        <p key={i}>{tc(p)}</p>  [LINE 589] )}             │
+│                    </div>                                                   │
+│                                                                               │
+│  .painPoints [✓]  → <div className="brief-section">                        │
+│                      <h4>🔴 Pain Points</h4>                               │
+│                      <ul>{painPoints.map(p =>                              │
+│                        <li key={i}>{tc(p)}</li>  [LINE 593] )}</ul>       │
+│                    </div>                                                   │
+│                                                                               │
+│  .constraints [✓] → <div className="brief-section">                        │
+│                      <h4>⚠️ Restricciones</h4>                            │
+│                      <ul>{constraints.map(c =>                             │
+│                        <li key={i}>{tc(c)}</li>  [LINE 597] )}</ul>       │
+│                    </div>                                                   │
+│                                                                               │
+│  .trickRequirement [✓] → <div className="brief-trick">                    │
+│                           <h4>🎯 Requerimiento Especial</h4>              │
+│                           <p>{tc(trickRequirement)}</p>  [LINE 601]       │
+│                         </div>                                              │
+│                                                                               │
+│  .licensingRequirements  → (if exists)                                     │
+│    .description  [✓]     → <p>{tc(description)}</p>  [LINE 605]           │
+│    .expectedTier         → <strong>{expectedTier}</strong> [non-trans]     │
+│    .endpointCount        → <strong>{endpointCount}</strong> [non-trans]    │
+│    .features      [✓]    → (displayed in data, not rendered directly)     │
+│    .deviceAdmin          → <strong>Si/No</strong> [non-trans, boolean]     │
+│    .deviceAdminDevices   → <strong>{devices}</strong> [non-trans, number]  │
+│    .subscriptionTerm     → <strong>{term}</strong> [non-trans, value]      │
+│                                                                               │
+│  .bomFocus       [✓]    → Metadata, not displayed in Phase 3               │
+│                                                                               │
+│  .goldStandardBom [✓]   → (Proctor-only, toggle)                           │
+│    .iseNodes      [✓]    → <p>{tc(iseNodes)}</p>  [LINE 667]              │
+│    .licensing     [✓]    → <p>{tc(licensing)}</p>  [LINE 668]             │
+│    .integration   [✓]    → <p>{tc(integration)}</p>  [LINE 669]           │
+│    .commonMistakes [✓]   → <li>{tc(mistake)}</li>  [LINE 670]            │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+DISPLAY STRUCTURE:
+  ┌─ Brief Card ─────────────────────────────────────────┐
+  │ 🏥                                                     │
+  │ Grupo Hospitalario MedVida                           │
+  │ Salud / Healthcare                                   │
+  │                                                       │
+  │ 15,000 Empleados | 5 hospitales + 12 clínicas Sitios │
+  │ 45,000+ Endpoints | Tier 2 Presupuesto              │
+  │                                                       │
+  │ 📖 Contexto del Cliente                             │
+  │ Grupo Hospitalario MedVida opera la red hospitalaria │
+  │ privada más grande de la CDMX...                     │
+  │                                                       │
+  │ 🔴 Pain Points                                      │
+  │ • 8,000 dispositivos IoMT sin visibilidad...         │
+  │ • BYOD de médicos sin control...                     │
+  │ • Switches 3750 EOL en clínicas...                  │
+  │                                                       │
+  │ ⚠️ Restricciones                                    │
+  │ • Cero downtime en la red de dispositivos biomédicos │
+  │ • Equipo de TI sin experiencia en ISE...            │
+  │                                                       │
+  │ 🎯 Requerimiento Especial                           │
+  │ Las clínicas remotas tienen switches Catalyst 3750.. │
+  │                                                       │
+  │ 💳 Guia de Licenciamiento                           │
+  │ Se necesita Advantage para Profiling de IoMT...     │
+  │ Tier esperado: Advantage | Endpoints: 45,000        │
+  │ Device Admin: Si (200 dispositivos) | Termino: 3 años│
+  │                                                       │
+  │ 📊 Rubrica de Evaluacion del BOM                    │
+  │ [Table: Categoria | Puntos | Que Evaluamos]        │
+  │                                                       │
+  │ 📤 Subir BOM (.xlsx, .xls, .csv)                    │
+  │ [📎 Seleccionar archivo BOM — +500 pts al subir]   │
+  │                                                       │
+  │ ▶️ BOM de Referencia (Solo Facilitador)            │
+  └─────────────────────────────────────────────────────┘
+
+────────────────────────────────────────────────────────────────────────────────
+
+PHASE 4: ZONA MIXTA / CURVEBALLS (app-part2.js, ZonaMixtaPhase component)
+────────────────────────────────────────────────────────────────────────────────
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ CURVEBALLS[current]                                                          │
+│                                                                               │
+│  .id          → Scenario index counter (1 / 10)  [LINE 711]                │
+│  .text    [✓] → <p className="cb-text">{tc(text)}</p>  [LINE 720]          │
+│  .context [✓] → <small>📋 Contexto para facilitador: {tc(context)}</small> │
+│                 [LINE 723]                                                  │
+│  .strongResponse [✓] → (Toggle button: "Respuesta Fuerte")                 │
+│                        (if showStrong)                                      │
+│                        <div className="cb-response strong-resp">           │
+│                          {strongResponse.split('\n').map(p =>             │
+│                            <p key={i}>{tc(p)}</p>  [LINE 744] )}         │
+│                        </div>                                               │
+│  .weakResponse [✓] → (Toggle button: "Errores Comunes a Evitar")           │
+│                      (if showWeak)                                          │
+│                      <div className="cb-response weak-resp">               │
+│                        <p>{tc(weakResponse)}</p>  [LINE 749]              │
+│                      </div>                                                 │
+│  .scoring      → Display: "Weak +100 / Solid +250 / Brilliant +500"       │
+│                 [LINE 726-728, non-translatable scoring system]           │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+DISPLAY STRUCTURE:
+  ┌─ Curveball Card ──────────────────────────────────────┐
+  │ ← Anterior  |  Escenario 1 / 10  |  Siguiente →       │
+  ├───────────────────────────────────────────────────────┤
+  │ 🎯                                                     │
+  │ El CISO del cliente acaba de leer el último reporte.. │
+  │                                                        │
+  │ 📋 Contexto para facilitador: El facilitador presenta │
+  │    este escenario al inicio de la ronda...           │
+  │                                                        │
+  │ Debil: +100  |  Parcial: +250  |  Sólida: +500      │
+  │                                                        │
+  │ [PROCTOR PANEL]                                       │
+  │ 🎓 Asignar Puntos Zona Mixta a Equipos              │
+  │ 🇲🇽 El Tri         [Debil +100] [Parcial +250]...   │
+  │ 🇧🇷 Brasil         [Debil +100] [Parcial +250]...   │
+  │ 🇦🇷 Argentina       [Debil +100] [Parcial +250]...   │
+  │ 🇨🇱 Chile          [Debil +100] [Parcial +250]...   │
+  │ ... (more teams)                                      │
+  │                                                        │
+  │ ▶️ Respuesta Fuerte (Referencia)                     │
+  │ ▶️ Errores Comunes a Evitar                          │
+  │                                                        │
+  │ [if showStrong]                                       │
+  │ Excelente pregunta. Gartner tiene razón en que ZTNA  │
+  │ es fundamental, pero su afirmación no es que NAC...  │
+  │                                                        │
+  │ [if showWeak]                                         │
+  │ Respuestas débiles: 'Gartner no sabe de lo que...   │
+  └───────────────────────────────────────────────────────┘
+
+================================================================================
+TRANSLATION PRIORITY BY PHASE
+================================================================================
+
+QUIZ (Phase 1):
+  CRITICAL (must show to players):
+    • question (q)
+    • options (4 items)
+    • explanation
+  MODERATE (UI but visible):
+    • category
+
+TICKETS (Phase 2):
+  CRITICAL (must show to players):
+    • title
+    • scenario
+    • question
+  HIGH (visible after action):
+    • hint (Eagle Eye)
+    • solution (proctor reveal)
+    • licensingAngle (after solution)
+  MODERATE (header):
+    • vertical
+    • domain
+
+BRIEFS (Phase 3):
+  CRITICAL (must show):
+    • client
+    • context
+    • painPoints
+    • constraints
+    • trickRequirement
+  HIGH (if exists):
+    • licensingRequirements.description
+    • licensingRequirements.features (in data)
+    • goldStandardBom.* (proctor-only)
+  MODERATE (metadata):
+    • industry
+    • endpointBreakdown
+
+CURVEBALLS (Phase 4):
+  CRITICAL (always shown):
+    • text (main scenario)
+  HIGH (toggle-able):
+    • context
+    • strongResponse
+    • weakResponse
+
+================================================================================
